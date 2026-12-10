@@ -48,3 +48,20 @@ npm run lint
 npm test
 npm run build
 ```
+# Online payment readiness
+
+The application is prepared for Flutterwave hosted checkout. The browser never receives a Flutterwave secret key: a signed-in user requests a checkout from `api/payments/create-checkout.mjs`, then the customer is redirected to Flutterwave's hosted page.
+
+Before enabling it, set these **Production** environment variables in Vercel:
+
+```text
+APP_URL=https://crm.ntamba.co.ug
+SUPABASE_URL=https://igwffsedlxancpzlncye.supabase.co
+SUPABASE_ANON_KEY=<Supabase publishable/anon key>
+FLW_SECRET_KEY=<Flutterwave secret key>
+FLW_WEBHOOK_SECRET_HASH=<a long random value configured identically in Flutterwave>
+```
+
+Then configure this webhook in Flutterwave: `https://crm.ntamba.co.ug/api/payments/flutterwave-webhook`.
+
+The webhook validates Flutterwave's `verif-hash` and re-verifies each transaction against Flutterwave before it can be considered genuine. It intentionally **does not yet post money to the farm ledger**: that final step needs a persistent payment-intent table and reconciliation with the synchronized Supabase finance records. This prevents an unverified browser response or a webhook replay from marking an invoice as paid.
